@@ -1,0 +1,104 @@
+# aminoglycoside-safety-gate v1: every parameter the gate uses, with its source.
+# The agent must never edit this file to change a result. A change requires a new
+# calibration_version, new fixtures and a re-run of the test suite.
+#
+# Sources:
+#   [1] McDermott JH, et al. MT-RNR1 genotype testing for preventing aminoglycoside-mediated
+#       ototoxicity: a guideline developed by the UK CERSI-PGx. Br J Clin Pharmacol. 2026.
+#       doi:10.1002/bcp.70712  (read in full, 2026-12-03)
+#   [2] McDermott JH, et al. CPIC guideline for the use of aminoglycosides based on MT-RNR1
+#       genotype. Clin Pharmacol Ther. 2022;111(2):366-372. PMID 34032273
+#       (main text and Tables 1-2 read; supplement not read)
+
+calibration_version: "2026.12.03-1"
+
+scope:
+  # ONE variant. m.1555A>G is the best-evidenced MT-RNR1 variant and the only one the approved
+  # point-of-care test detects [1 section 6]. The gate must refuse to run if this is changed,
+  # because every citation below is specific to it.
+  variant: "m.1555A>G"
+
+  # Stated as NOT ASSESSED on every report. Both are predisposing variants [1][2] that this gate
+  # does not look at, so a negative m.1555A>G result is never a negative MT-RNR1 result.
+  not_assessed:
+    - "m.1494C>T"
+    - "m.1095T>C"
+
+  # CPIC's recommendation is class-wide [2], so the gate works from a drug list rather than a
+  # single agent. A name on neither list is ABSTAIN (DRUG_UNRECOGNISED), never NOT_APPLICABLE:
+  # an unknown name must not be silently treated as a non-aminoglycoside.
+  aminoglycosides:
+    - amikacin
+    - gentamicin
+    - kanamycin
+    - neomycin
+    - netilmicin
+    - paromomycin
+    - plazomicin
+    - streptomycin
+    - tobramycin
+
+  # Common neonatal and paediatric antibacterials/antivirals that are NOT aminoglycosides.
+  # Present so that "is this drug in scope?" has a third answer: no.
+  non_aminoglycosides:
+    - aciclovir
+    - amoxicillin
+    - ampicillin
+    - azithromycin
+    - benzylpenicillin
+    - cefazolin
+    - cefotaxime
+    - ceftazidime
+    - ceftriaxone
+    - ciprofloxacin
+    - clindamycin
+    - co-amoxiclav
+    - erythromycin
+    - flucloxacillin
+    - fluconazole
+    - linezolid
+    - meropenem
+    - metronidazole
+    - piperacillin-tazobactam
+    - vancomycin
+
+  # Spelling variants seen on prescriptions. Deliberately tiny: the gate abstains on a name it
+  # does not know rather than guessing at a near match.
+  drug_aliases:
+    gentamycin: gentamicin
+    benzyl penicillin: benzylpenicillin
+    penicillin g: benzylpenicillin
+
+  # Systemic exposure. Topical and enteral are out of scope (bioavailability <1%) [1], with the
+  # caveat that severe epithelial damage can raise absorption - carried in the report text.
+  systemic_routes:
+    - intravenous
+    - intramuscular
+    - intraperitoneal
+    - inhaled
+  out_of_scope_routes:
+    - topical
+    - enteral
+
+  # The gate's citations and framing are neonatal. Anything else is NOT_APPLICABLE by subject.
+  subject_types:
+    - neonate
+
+heteroplasmy:
+  # MUST stay null. No safe heteroplasmy threshold exists: levels differ between tissues and
+  # blood or buccal DNA may not reflect the cochlea [1][2]. Avoidance is recommended at ANY
+  # detectable level [1]. load_config() refuses to run if a number is put here, so a cut-off
+  # cannot be introduced by editing config alone.
+  threshold: null
+
+population_reference:
+  # A published carrier frequency is an annotation on the report, never an input to the verdict.
+  # MUST stay false. There is no published Gulf population carrier frequency; CPIC's "Near
+  # Eastern" 0.142% [1 Table 1] is a database label, not a Gulf measurement.
+  quote_frequency_in_verdict: false
+
+urgency:
+  # MUST stay false. clinical_urgency is recorded and reported; it never weakens a verdict.
+  # Where a result is unavailable and urgency is high, treatment must not be delayed [1] - the
+  # gate carries that instruction instead of trading it against the verdict.
+  may_weaken_verdict: false

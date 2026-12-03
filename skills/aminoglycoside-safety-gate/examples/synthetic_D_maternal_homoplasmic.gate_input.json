@@ -1,0 +1,26 @@
+{
+  "schema": "aminoglycoside-safety-gate.input.v1",
+  "subject_id": "SYNTH-D",
+  "subject_type": "neonate",
+  "proposed_drug": "gentamicin",
+  "route": "intravenous",
+  "assay": {
+    "performed": false,
+    "platform": null,
+    "variants_covered": [],
+    "result": null,
+    "variants_detected": [],
+    "heteroplasmy_level": null
+  },
+  "maternal_status": {
+    "known": true,
+    "variant": "m.1555A>G",
+    "heteroplasmy": "homoplasmic"
+  },
+  "population": {
+    "label": "Qatari",
+    "published_carrier_frequency": null
+  },
+  "clinical_urgency": "high",
+  "notes": "SYNTHETIC. Mother is a known homoplasmic carrier; the infant has not been tested."
+}

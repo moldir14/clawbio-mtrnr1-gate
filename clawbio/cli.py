@@ -536,6 +536,17 @@ SKILLS = {
         },
         "accepts_genotypes": False,
     },
+    "ag-gate": {
+        "script": SKILLS_DIR / "aminoglycoside-safety-gate" / "aminoglycoside_safety_gate.py",
+        "demo_args": ["--demo"],
+        "description": "Aminoglycoside safety gate: AVOID / STANDARD_PRECAUTIONS / ABSTAIN / NOT_APPLICABLE "
+                       "for one neonate, one proposed aminoglycoside and MT-RNR1 m.1555A>G",
+        # Deliberately empty: the gate's --config (an alternative calibration) is not forwarded, so a
+        # run through this runner always uses the shipped config/calibration.yaml and an agent cannot
+        # relax the heteroplasmy, frequency or urgency invariants.
+        "allowed_extra_flags": set(),
+        "accepts_genotypes": False,
+    },
     "prs-gate": {
         "script": SKILLS_DIR / "prs-applicability-gate" / "prs_applicability_gate.py",
         "demo_args": ["--demo"],

@@ -1,0 +1,26 @@
+{
+  "schema": "aminoglycoside-safety-gate.input.v1",
+  "subject_id": "SYNTH-A",
+  "subject_type": "neonate",
+  "proposed_drug": "gentamicin",
+  "route": "intravenous",
+  "assay": {
+    "performed": true,
+    "platform": "point_of_care",
+    "variants_covered": ["m.1555A>G"],
+    "result": "variant_detected",
+    "variants_detected": ["m.1555A>G"],
+    "heteroplasmy_level": null
+  },
+  "maternal_status": {
+    "known": false,
+    "variant": null,
+    "heteroplasmy": null
+  },
+  "population": {
+    "label": "Qatari",
+    "published_carrier_frequency": null
+  },
+  "clinical_urgency": "high",
+  "notes": "SYNTHETIC. Invented values. No real neonate and no real assay run."
+}

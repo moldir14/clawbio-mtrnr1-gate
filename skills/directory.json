@@ -29,6 +29,28 @@
       ]
     },
     {
+      "name": "aminoglycoside-safety-gate",
+      "slug": "aminoglycoside-safety-gate",
+      "license": "MIT",
+      "description": "Deterministic gate for ONE neonate about to receive an aminoglycoside, based on ONE variant (MT-RNR1 m.1555A>G): returns AVOID (use a non-aminoglycoside regimen), STANDARD_PRECAUTIONS (m.1555A>G not detected; risk not eliminated; other variants not assessed), ABSTAIN (result unresolved; do not delay treatment) or NOT_APPLICABLE, with reason codes, a full rule trace and what would change the result. Never clears a neonate as safe and never recommends delaying antibiotics.",
+      "version": "0.1.0",
+      "trigger_keywords": [
+        "can this baby have gentamicin",
+        "MT-RNR1 gate",
+        "aminoglycoside safety",
+        "is gentamicin safe for this neonate",
+        "aminoglycoside ototoxicity risk"
+      ],
+      "tags": [
+        "pharmacogenomics",
+        "mt-rnr1",
+        "aminoglycoside",
+        "ototoxicity",
+        "neonatal",
+        "safety-gate"
+      ]
+    },
+    {
       "name": "analyze-fasta",
       "slug": "analyze-fasta",
       "license": "MIT",

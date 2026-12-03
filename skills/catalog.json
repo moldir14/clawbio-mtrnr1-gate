@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "generated_by": "scripts/generate_catalog.py",
-  "skill_count": 111,
+  "skill_count": 112,
   "galaxy_tool_count": 8182,
   "skills": [
     {
@@ -44,6 +44,49 @@
         "protein biomarker",
         "plasma proteomics",
         "ADAT"
+      ],
+      "chaining_partners": [],
+      "license": "MIT",
+      "model_license": "",
+      "data_license": ""
+    },
+    {
+      "name": "aminoglycoside-safety-gate",
+      "cli_alias": "ag-gate",
+      "description": "Deterministic gate for ONE neonate about to receive an aminoglycoside, based on ONE variant (MT-RNR1 m.1555A>G): returns AVOID (use a non-aminoglycoside regimen), STANDARD_PRECAUTIONS (m.1555A>G not detected; risk not eliminated; other variants not assessed), ABSTAIN (result unresolved; do not delay treatment) or NOT_APPLICABLE, with reason codes, a full rule trace and what would change the result. Never clears a neonate as safe and never recommends delaying antibiotics.",
+      "version": "0.1.0",
+      "status": "planned",
+      "maturity_tier": "cli-registered",
+      "maturity_evidence": {
+        "has_skill_md": true,
+        "has_script": true,
+        "has_tests": true,
+        "has_demo": true,
+        "cli_registered": true,
+        "benchmark_validated": false
+      },
+      "has_script": true,
+      "has_tests": true,
+      "has_demo": true,
+      "demo_command": "python clawbio.py run ag-gate --demo",
+      "dependencies": [
+        "python>=3.12",
+        "pyyaml>=6.0"
+      ],
+      "tags": [
+        "pharmacogenomics",
+        "mt-rnr1",
+        "aminoglycoside",
+        "ototoxicity",
+        "neonatal",
+        "safety-gate"
+      ],
+      "trigger_keywords": [
+        "can this baby have gentamicin",
+        "MT-RNR1 gate",
+        "aminoglycoside safety",
+        "is gentamicin safe for this neonate",
+        "aminoglycoside ototoxicity risk"
       ],
       "chaining_partners": [],
       "license": "MIT",

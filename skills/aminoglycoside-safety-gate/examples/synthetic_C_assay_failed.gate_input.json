@@ -1,0 +1,26 @@
+{
+  "schema": "aminoglycoside-safety-gate.input.v1",
+  "subject_id": "SYNTH-C",
+  "subject_type": "neonate",
+  "proposed_drug": "amikacin",
+  "route": "intravenous",
+  "assay": {
+    "performed": true,
+    "platform": "point_of_care",
+    "variants_covered": ["m.1555A>G"],
+    "result": "failed",
+    "variants_detected": [],
+    "heteroplasmy_level": null
+  },
+  "maternal_status": {
+    "known": false,
+    "variant": null,
+    "heteroplasmy": null
+  },
+  "population": {
+    "label": null,
+    "published_carrier_frequency": null
+  },
+  "clinical_urgency": "high",
+  "notes": "SYNTHETIC. Assay ran and returned no usable result."
+}
