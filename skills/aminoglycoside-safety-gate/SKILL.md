@@ -215,6 +215,23 @@ uv run python clawbio.py run ag-gate --input gate_input.json --output <dir>
 uv run python clawbio.py run ag-gate --demo
 ```
 
+From sequencing data (helpers; they translate evidence and make no clinical decision):
+
+```bash
+# Synthetic mitochondrial VCF -> gate input. --depth is the read depth at chrM:1555; without
+# adequate depth a missing call becomes result "failed" (ABSTAIN), never "negative".
+uv run python skills/aminoglycoside-safety-gate/vcf_to_gate_input.py --vcf sample.vcf \
+  --subject-id SYNTH-1 --drug gentamicin --route intravenous --depth 300 --output gate_input.json
+
+# Numbered questions for a clinician, then the card (no JSON typing)
+uv run python skills/aminoglycoside-safety-gate/clinician_intake.py --output intake_out
+
+# Synthetic cohort: VCF -> adapter -> gate, checked against the rule table (invented scenario mix)
+uv run python skills/aminoglycoside-safety-gate/synth_vcf_cohort.py --n 200 --seed 7 --outdir synth_cohort
+```
+
+The adapter's minimum depth (20 reads) is a placeholder, not a sourced threshold.
+
 Exit status is 0 whenever a decision was written, ABSTAIN included; usage errors exit 2 without
 writing a decision. `--config` is for calibration research only and is **not** forwarded by
 `clawbio.py run ag-gate`.
