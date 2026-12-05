@@ -181,3 +181,62 @@ def test_property_pass_g_call_is_always_detected(tmp_path_factory, bg, af, depth
         f"chrM\t{pos}\t.\t{r}\t{a}\t.\tPASS\tAF={af if pos == 1555 else 1.0}\n" for pos, r, a in records))
     assay, _ = adapter.build_assay(p, depth, 20)
     assert assay["result"] == "variant_detected"
+
+
+# --- accepted FILTER values ---------------------------------------------------------------------
+# Some real VCFs do not use PASS. The 1000 Genomes mitochondrial callset (callMom) marks every call
+# FILTER=fa ("genotypes called from fasta file"). A genuine G call there must not become "unresolved".
+
+FA_CALL = "MT\t1555\t.\tA\tG\t100\tfa\tVT=S;AC=1"
+
+
+def test_default_still_treats_non_pass_filter_as_unresolved(tmp_path):
+    assay, _ = adapter.build_assay(vcf(tmp_path, FA_CALL), 300, 20)
+    assert assay["result"] == "failed"
+
+
+def test_accepted_filter_makes_the_call_detected(tmp_path):
+    assay, why = adapter.build_assay(vcf(tmp_path, FA_CALL), 300, 20, accept_filters=("PASS", ".", "fa"))
+    assert assay["result"] == "variant_detected"
+    assert assay["variants_detected"] == ["m.1555A>G"]
+    assert "fa" in why  # the notes must say a non-PASS filter was accepted
+
+
+def test_a_different_filter_is_still_unresolved_when_only_fa_is_accepted(tmp_path):
+    rec = "MT\t1555\t.\tA\tG\t100\tlow_depth\tAF=0.4;DP=6"
+    assay, _ = adapter.build_assay(vcf(tmp_path, rec), 300, 20, accept_filters=("PASS", ".", "fa"))
+    assert assay["result"] == "failed"
+
+
+def test_cli_accept_filter_flag_end_to_end(tmp_path):
+    args = ["--vcf", str(vcf(tmp_path, FA_CALL)), "--subject-id", "SYNTH-F", "--drug", "gentamicin",
+            "--route", "intravenous", "--accept-filter", "fa", "--output", str(tmp_path / "gi.json")]
+    assert adapter.main(args) == 0
+    gi = json.loads((tmp_path / "gi.json").read_text())
+    assert gi["assay"]["result"] == "variant_detected"
+    assert "fa" in gi["notes"]
+    verdict_ = gate.evaluate(gi, gate.load_config())["verdict"]
+    assert verdict_ == "AVOID"
+
+
+def test_cli_accept_filter_accepts_comma_list_and_repeats(tmp_path):
+    args = ["--vcf", str(vcf(tmp_path, "MT\t1555\t.\tA\tG\t100\tfa2\tVT=S")), "--subject-id", "SYNTH-F",
+            "--drug", "gentamicin", "--route", "intravenous", "--accept-filter", "fa,other",
+            "--accept-filter", "fa2", "--output", str(tmp_path / "gi.json")]
+    assert adapter.main(args) == 0
+    assert json.loads((tmp_path / "gi.json").read_text())["assay"]["result"] == "variant_detected"
+
+
+def test_pass_filter_always_accepted_even_with_custom_list(tmp_path):
+    rec = "chrM\t1555\t.\tA\tG\t.\tPASS\tAF=1.0"
+    assay, _ = adapter.build_assay(vcf(tmp_path, rec), None, 20, accept_filters=("fa",))
+    assert assay["result"] == "variant_detected"
+
+
+def test_notes_do_not_claim_every_input_is_synthetic(tmp_path):
+    """A public VCF is not synthetic: the notes must say test data / not a patient, never just SYNTHETIC."""
+    out = tmp_path / "gi.json"
+    adapter.main(["--vcf", str(vcf(tmp_path)), "--subject-id", "PUBLIC-1", "--drug", "gentamicin",
+                  "--route", "intravenous", "--depth", "300", "--output", str(out)])
+    notes = json.loads(out.read_text())["notes"]
+    assert "not a real patient" in notes and not notes.startswith("SYNTHETIC")

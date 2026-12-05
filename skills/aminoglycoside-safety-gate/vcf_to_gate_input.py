@@ -12,7 +12,10 @@ What it decides, and why it matters:
   1555" is only a NEGATIVE if position 1555 was covered by enough reads. So the adapter needs a
   depth at 1555: the DP in the variant record, or --depth (e.g. from `samtools depth`). Without
   adequate depth the result is `failed`, never `negative`, and the gate abstains.
-* A variant call that did not PASS filtering is unresolved, so it is reported as `failed`.
+* A variant call that did not PASS filtering is unresolved, so it is reported as `failed`. Some real
+  VCFs do not use PASS (the 1000 Genomes mitochondrial callset marks every call `fa`). Those filter
+  values can be accepted explicitly with --accept-filter; PASS and "." are always accepted, any other
+  value stays unresolved, and the notes record which non-PASS filter was accepted.
 * Heteroplasmy is passed along as a percentage for the report. The gate never uses it to decide.
 
 ASSUMPTION: --min-depth defaults to 20 reads. That number is a placeholder, not a sourced
@@ -42,6 +45,7 @@ MITO_CONTIGS = {"MT", "M", "CHRM", "CHRMT"}
 DEFAULT_MIN_DEPTH = 20  # ASSUMPTION, see module docstring
 ROUTES = ("intravenous", "intramuscular", "intraperitoneal", "inhaled", "topical", "enteral")
 MOTHER_CHOICES = ("unknown", "none", "homoplasmic", "heteroplasmic")
+ALWAYS_ACCEPTED_FILTERS = ("PASS", ".")
 
 
 class VcfError(Exception):
@@ -104,15 +108,20 @@ def read_position(vcf: Path) -> dict | None:
     return found
 
 
-def build_assay(vcf: Path, depth: float | None, min_depth: int) -> tuple[dict, str]:
-    """Translate the VCF evidence into the gate's `assay` block and a one-line explanation."""
+def build_assay(vcf: Path, depth: float | None, min_depth: int,
+                accept_filters: tuple[str, ...] = ALWAYS_ACCEPTED_FILTERS) -> tuple[dict, str]:
+    """Translate the VCF evidence into the gate's `assay` block and a one-line explanation.
+
+    accept_filters: FILTER values that count as a passed call. PASS and "." are always accepted.
+    """
+    accepted = set(ALWAYS_ACCEPTED_FILTERS) | set(accept_filters)
     rec = read_position(vcf)
     covered = [VARIANT]  # a whole-mtDNA sequencing assay can see m.1555A>G
     assay = {"performed": True, "platform": "mtDNA_sequencing_vcf", "variants_covered": covered,
              "variants_detected": [], "heteroplasmy_level": None}
 
     if rec is not None and ALT_BASE in rec["alts"]:
-        passed = rec["filter"] in ("PASS", ".")
+        passed = rec["filter"] in accepted
         if not passed:
             assay["result"] = "failed"
             return assay, f"a G call at 1555 did not pass filters ({rec['filter']}); unresolved, not a negative"
@@ -122,7 +131,9 @@ def build_assay(vcf: Path, depth: float | None, min_depth: int) -> tuple[dict, s
         assay["variants_detected"] = [VARIANT]
         if af is not None and 0.0 <= af <= 1.0:
             assay["heteroplasmy_level"] = round(af * 100, 1)
-        return assay, "m.1555A>G called and passed filters"
+        if rec["filter"] in ALWAYS_ACCEPTED_FILTERS:
+            return assay, "m.1555A>G called and passed filters"
+        return assay, f"m.1555A>G called; FILTER {rec['filter']!r} accepted by --accept-filter"
 
     # No G call. That is only a negative if position 1555 was actually covered.
     seen = depth if depth is not None else (rec["dp"] if rec is not None else None)
@@ -158,12 +169,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--depth", type=float, help="read depth at chrM:1555, e.g. from `samtools depth -r chrM:1555-1555`")
     ap.add_argument("--min-depth", type=int, default=DEFAULT_MIN_DEPTH,
                     help=f"minimum depth to call a negative (ASSUMPTION, default {DEFAULT_MIN_DEPTH})")
+    ap.add_argument("--accept-filter", action="append", default=[], metavar="VALUE",
+                    help="treat this VCF FILTER value as a passed call (repeat, or comma-separate). PASS and . are "
+                         "always accepted. Example: --accept-filter fa for the 1000 Genomes mitochondrial callset")
     ap.add_argument("--population-label", default=None)
     ap.add_argument("--output", type=Path, required=True, help="where to write gate_input.json")
     args = ap.parse_args(argv)
 
     try:
-        assay, why = build_assay(args.vcf, args.depth, args.min_depth)
+        accept = tuple(v.strip() for item in args.accept_filter for v in item.split(",") if v.strip())
+        assay, why = build_assay(args.vcf, args.depth, args.min_depth, ALWAYS_ACCEPTED_FILTERS + accept)
     except VcfError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
@@ -178,7 +193,7 @@ def main(argv: list[str] | None = None) -> int:
         "maternal_status": build_mother(args.mother),
         "population": {"label": args.population_label, "published_carrier_frequency": None},
         "clinical_urgency": args.urgency,
-        "notes": f"SYNTHETIC. Built by vcf_to_gate_input.py from {args.vcf.name}: {why}.",
+        "notes": f"TEST DATA, not a real patient (synthetic or public). Built by vcf_to_gate_input.py from {args.vcf.name}: {why}.",
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(gate_input, indent=2) + "\n")

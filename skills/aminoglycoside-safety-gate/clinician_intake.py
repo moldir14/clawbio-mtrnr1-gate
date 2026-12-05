@@ -63,7 +63,7 @@ def build_gate_input(subject_id: str, drug: str, route: str, assay: dict, mother
         "maternal_status": adapter.build_mother(mother),
         "population": {"label": None, "published_carrier_frequency": None},
         "clinical_urgency": urgency,
-        "notes": f"SYNTHETIC. Entered through clinician_intake.py: {why}.",
+        "notes": f"TEST DATA, not a real patient (synthetic or public). Entered through clinician_intake.py: {why}.",
     }
 
 
