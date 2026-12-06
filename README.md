@@ -1,3 +1,9 @@
+> **ClawBio hackathon project (Track 2):** newborn gentamicin gate for MT-RNR1 m.1555A>G.
+> Start with [docs/aminoglycoside-safety-gate.md](docs/aminoglycoside-safety-gate.md); the code is in
+> [skills/aminoglycoside-safety-gate/](skills/aminoglycoside-safety-gate/) and the demo steps are in
+> [docs/aminoglycoside-safety-gate-cue-card.md](docs/aminoglycoside-safety-gate-cue-card.md).
+> The rest of this page is ClawBio's own README.
+
 <h3 align="center">ClawBio</h3>
 
 <p align="center">
