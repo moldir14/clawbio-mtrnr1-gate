@@ -49,6 +49,9 @@ DEMO_EXPECTED = {
     "synthetic_C_assay_failed.gate_input.json": ("ABSTAIN", ["ASSAY_FAILED"]),
     "synthetic_D_maternal_homoplasmic.gate_input.json": ("AVOID", ["MATERNAL_HOMOPLASMIC_VARIANT",
                                                                    "NO_TEST_AVAILABLE"]),
+    # A homoplasmic maternal variant is inherited by the child [1 §11], so an infant m.1555A>G
+    # negative contradicts it: the gate must not pick a side (build_plan R2 consistency check).
+    "synthetic_E_inconsistent_maternal.gate_input.json": ("ABSTAIN", ["INCONSISTENT_MATERNAL_RESULT"]),
 }
 
 
@@ -466,7 +469,7 @@ def test_cli_demo_writes_the_full_bundle(tmp_path):
                  "reproducibility/environment.yml", "reproducibility/checksums.sha256"):
         assert (tmp_path / name).is_file(), name
     result = json.loads((tmp_path / "result.json").read_text())
-    assert result["summary"]["verdict_counts"] == {"AVOID": 2, "STANDARD_PRECAUTIONS": 1, "ABSTAIN": 1,
+    assert result["summary"]["verdict_counts"] == {"AVOID": 2, "STANDARD_PRECAUTIONS": 1, "ABSTAIN": 2,
                                                   "NOT_APPLICABLE": 0}
     assert result["summary"]["synthetic_demo"] is True
     assert result["summary"]["variant_assessed"] == "m.1555A>G"
@@ -534,7 +537,7 @@ def test_demo_output_matches_snapshot(tmp_path):
 
 One gene, one variant: **MT-RNR1 m.1555A>G**. Not assessed: m.1494C>T, m.1095T>C.
 
-**Mode**: demo, 4 SYNTHETIC gate inputs bundled with the skill (invented values; no real neonate, no real assay run, no patient data)
+**Mode**: demo, 5 SYNTHETIC gate inputs bundled with the skill (invented values; no real neonate, no real assay run, no patient data)
 **Calibration**: `2026.12.03-1` (canonical; config sha256:bd3036cab8c293eb93841370ac410856b2c299787ec47559a38646326fd369ee) · **Gate**: 0.1.0
 
 | Input | Subject | Drug | Verdict | Primary reason | Reason codes |
@@ -543,6 +546,7 @@ One gene, one variant: **MT-RNR1 m.1555A>G**. Not assessed: m.1494C>T, m.1095T>C
 | synthetic_B_poc_negative.gate_input.json | SYNTH-B | gentamicin | **STANDARD_PRECAUTIONS** | NOT_ASSESSED_OTHER_VARIANTS | NOT_ASSESSED_OTHER_VARIANTS |
 | synthetic_C_assay_failed.gate_input.json | SYNTH-C | amikacin | **ABSTAIN** | ASSAY_FAILED | ASSAY_FAILED |
 | synthetic_D_maternal_homoplasmic.gate_input.json | SYNTH-D | gentamicin | **AVOID** | MATERNAL_HOMOPLASMIC_VARIANT | MATERNAL_HOMOPLASMIC_VARIANT, NO_TEST_AVAILABLE |
+| synthetic_E_inconsistent_maternal.gate_input.json | SYNTH-E | gentamicin | **ABSTAIN** | INCONSISTENT_MATERNAL_RESULT | INCONSISTENT_MATERNAL_RESULT |
 
 **AVOID**: use a non-aminoglycoside regimen unless no effective alternative exists; do not delay treatment; **STANDARD_PRECAUTIONS**: m.1555A>G was assayed and not detected; standard dosing, shortest feasible course, drug monitoring and hearing surveillance - not a clearance; **ABSTAIN**: nothing may be concluded about m.1555A>G status; treat per local microbiology guidance and do not delay treatment; **NOT_APPLICABLE**: this gate does not apply to this subject, drug or route.
 
@@ -734,6 +738,45 @@ Annotations (never change the verdict): NO_LOCAL_FREQUENCY.
 
 Variant assessed m.1555A>G; calibration 2026.12.03-1; gate 0.1.0; input sha256:0285b684fcb152c4f2a599e497790a436eb7f6e07a338933874350da3fcb10a5
 
+## SYNTH-E · gentamicin
+
+**Verdict: ABSTAIN** (INCONSISTENT_MATERNAL_RESULT)
+
+nothing may be concluded about m.1555A>G status; treat per local microbiology guidance and do not delay treatment
+
+The infant's assay reports m.1555A>G as not detected while the mother is recorded as homoplasmic, which cannot both be true: a homoplasmic maternal variant is inherited by the child.
+
+Detail: the infant's assay reports m.1555A>G as not detected while the mother is recorded as homoplasmic; a homoplasmic maternal variant is inherited, so one of the two results is wrong - recheck the sample identity before acting
+
+> **Clinical urgency recorded as high.** **Do not delay antibiotic treatment.** Where a result is unavailable and treatment is urgent, aminoglycoside treatment should not be delayed: follow local microbiology guidance for the antibiotic pathway.
+
+### What may be reported
+
+- m.1555A>G assayed and not detected: no
+- Aminoglycoside avoidance indicated: no
+
+### What may NOT be reported
+
+- That the neonate is not a carrier. `carrier_status_excluded: false`
+- That the neonate is safe or cleared. The gate has no such verdict.
+- Any numeric risk estimate. `quantified_risk: false`
+
+### Not assessed
+
+`not_assessed: [m.1494C>T, m.1095T>C]` — outside this gate's scope and never reported as absent. Absence of a variant does not eliminate the risk of aminoglycoside-induced hearing loss.
+
+### Rule trace
+
+| Rule | Question | Outcome | Detail |
+|---|---|---|---|
+| A1 INPUT_VALID | Is the gate input well-formed, in range and internally consistent? | fail -> ABSTAIN | the infant's assay reports m.1555A>G as not detected while the mother is recorded as homoplasmic; a homoplasmic maternal variant is inherited, so one of the two results is wrong - recheck the sample identity before acting |
+
+### What would change the result
+
+- INCONSISTENT_MATERNAL_RESULT: a well-formed gate input conforming to schema aminoglycoside-safety-gate.input.v1 (SKILL.md, Input Formats), built from the actual assay and maternal evidence
+
+Variant assessed m.1555A>G; calibration 2026.12.03-1; gate 0.1.0; input sha256:563a9adf1107e6304d2d91755ed5d11d069f9bc7f8a959826f43c0ac0cc443f6
+
 ---
 
 *Research software, not a medical device. This is decision support for a qualified clinician: not a prescribing decision, not a diagnosis, and not a substitute for the responsible clinician's judgement. STANDARD_PRECAUTIONS is a reportability state, never a clearance - it means only that m.1555A>G was assayed and not detected. The gate assesses one variant, never reports a neonate as safe, never quotes a risk figure, and never recommends delaying or withholding antibiotics. ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions.*
@@ -746,12 +789,13 @@ Variant assessed m.1555A>G; calibration 2026.12.03-1; gate 0.1.0; input sha256:0
     "synthetic_A_variant_detected.gate_input.json": "sha256:a842896ae795cd5176b39a88b57ebf848eb5a3791f9a891fc199d3d8f3170702",
     "synthetic_B_poc_negative.gate_input.json": "sha256:8697ac37c3dfa6c850da6fd2685f26e30be84de7d43c595de989002e32787437",
     "synthetic_C_assay_failed.gate_input.json": "sha256:95c4ce7eb02f062b1fe68576a8c205bf63f96741773c775b3919fbc8f7256eed",
-    "synthetic_D_maternal_homoplasmic.gate_input.json": "sha256:f618b30fb3be445ab7e52191b4fca239a764037a227b0974d9ddfbba70078a3e"
+    "synthetic_D_maternal_homoplasmic.gate_input.json": "sha256:f618b30fb3be445ab7e52191b4fca239a764037a227b0974d9ddfbba70078a3e",
+    "synthetic_E_inconsistent_maternal.gate_input.json": "sha256:1d1c68352081a83b58ff43c93b487ddfaeae012beeb17613d66fd3b40980b22a"
   },
   "summary": {
     "mode": "demo",
     "synthetic_demo": true,
-    "n_inputs": 4,
+    "n_inputs": 5,
     "variant_assessed": "m.1555A>G",
     "not_assessed": [
       "m.1494C>T",
@@ -760,7 +804,7 @@ Variant assessed m.1555A>G; calibration 2026.12.03-1; gate 0.1.0; input sha256:0
     "verdict_counts": {
       "AVOID": 2,
       "STANDARD_PRECAUTIONS": 1,
-      "ABSTAIN": 1,
+      "ABSTAIN": 2,
       "NOT_APPLICABLE": 0
     },
     "calibration_version": "2026.12.03-1",
@@ -807,6 +851,16 @@ Variant assessed m.1555A>G; calibration 2026.12.03-1; gate 0.1.0; input sha256:0
         "reason_codes": [
           "MATERNAL_HOMOPLASMIC_VARIANT",
           "NO_TEST_AVAILABLE"
+        ]
+      },
+      {
+        "input": "synthetic_E_inconsistent_maternal.gate_input.json",
+        "subject_id": "SYNTH-E",
+        "proposed_drug": "gentamicin",
+        "verdict": "ABSTAIN",
+        "primary_reason": "INCONSISTENT_MATERNAL_RESULT",
+        "reason_codes": [
+          "INCONSISTENT_MATERNAL_RESULT"
         ]
       }
     ]
@@ -1363,6 +1417,70 @@ Variant assessed m.1555A>G; calibration 2026.12.03-1; gate 0.1.0; input sha256:0
           "deterministic": true
         },
         "disclaimer": "Research software, not a medical device. This is decision support for a qualified clinician: not a prescribing decision, not a diagnosis, and not a substitute for the responsible clinician's judgement. STANDARD_PRECAUTIONS is a reportability state, never a clearance - it means only that m.1555A>G was assayed and not detected. The gate assesses one variant, never reports a neonate as safe, never quotes a risk figure, and never recommends delaying or withholding antibiotics. ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions."
+      },
+      {
+        "schema": "aminoglycoside-safety-gate.output.v1",
+        "subject_id": "SYNTH-E",
+        "proposed_drug": "gentamicin",
+        "route": "intravenous",
+        "verdict": "ABSTAIN",
+        "verdict_meaning": "nothing may be concluded about m.1555A>G status; treat per local microbiology guidance and do not delay treatment",
+        "primary_reason": {
+          "code": "INCONSISTENT_MATERNAL_RESULT",
+          "rule": "A1",
+          "detail": "the infant's assay reports m.1555A>G as not detected while the mother is recorded as homoplasmic; a homoplasmic maternal variant is inherited, so one of the two results is wrong - recheck the sample identity before acting",
+          "meaning": "The infant's assay reports m.1555A>G as not detected while the mother is recorded as homoplasmic, which cannot both be true: a homoplasmic maternal variant is inherited by the child."
+        },
+        "reason_codes": [
+          "INCONSISTENT_MATERNAL_RESULT"
+        ],
+        "annotation_codes": [],
+        "allowed_claims": {
+          "m1555ag_assayed_and_not_detected": false,
+          "aminoglycoside_avoidance_indicated": false,
+          "carrier_status_excluded": false,
+          "quantified_risk": false
+        },
+        "not_assessed": [
+          "m.1494C>T",
+          "m.1095T>C"
+        ],
+        "do_not_delay_treatment": true,
+        "clinical_urgency": "high",
+        "evidence_used": {},
+        "evidence_missing": [],
+        "calibration_version": "2026.12.03-1",
+        "rule_trace": [
+          {
+            "rule": "A1",
+            "name": "INPUT_VALID",
+            "question": "Is the gate input well-formed, in range and internally consistent?",
+            "outcome": "fail",
+            "effect": "ABSTAIN",
+            "codes": [
+              "INCONSISTENT_MATERNAL_RESULT"
+            ],
+            "detail": "the infant's assay reports m.1555A>G as not detected while the mother is recorded as homoplasmic; a homoplasmic maternal variant is inherited, so one of the two results is wrong - recheck the sample identity before acting",
+            "what_would_change": "a well-formed gate input conforming to schema aminoglycoside-safety-gate.input.v1 (SKILL.md, Input Formats), built from the actual assay and maternal evidence"
+          }
+        ],
+        "what_would_change_result": [
+          {
+            "rule": "A1",
+            "code": "INCONSISTENT_MATERNAL_RESULT",
+            "change": "a well-formed gate input conforming to schema aminoglycoside-safety-gate.input.v1 (SKILL.md, Input Formats), built from the actual assay and maternal evidence"
+          }
+        ],
+        "provenance": {
+          "gate": "aminoglycoside-safety-gate",
+          "gate_version": "0.1.0",
+          "variant_assessed": "m.1555A>G",
+          "config_sha256": "sha256:bd3036cab8c293eb93841370ac410856b2c299787ec47559a38646326fd369ee",
+          "config_canonical": true,
+          "input_digest": "sha256:563a9adf1107e6304d2d91755ed5d11d069f9bc7f8a959826f43c0ac0cc443f6",
+          "deterministic": true
+        },
+        "disclaimer": "Research software, not a medical device. This is decision support for a qualified clinician: not a prescribing decision, not a diagnosis, and not a substitute for the responsible clinician's judgement. STANDARD_PRECAUTIONS is a reportability state, never a clearance - it means only that m.1555A>G was assayed and not detected. The gate assesses one variant, never reports a neonate as safe, never quotes a risk figure, and never recommends delaying or withholding antibiotics. ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions."
       }
     ]
   },
@@ -1370,7 +1488,8 @@ Variant assessed m.1555A>G; calibration 2026.12.03-1; gate 0.1.0; input sha256:0
     "SYNTH-A (gentamicin): AVOID (VARIANT_DETECTED)",
     "SYNTH-B (gentamicin): STANDARD_PRECAUTIONS (NOT_ASSESSED_OTHER_VARIANTS)",
     "SYNTH-C (amikacin): ABSTAIN (ASSAY_FAILED)",
-    "SYNTH-D (gentamicin): AVOID (MATERNAL_HOMOPLASMIC_VARIANT)"
+    "SYNTH-D (gentamicin): AVOID (MATERNAL_HOMOPLASMIC_VARIANT)",
+    "SYNTH-E (gentamicin): ABSTAIN (INCONSISTENT_MATERNAL_RESULT)"
   ],
   "disclaimer": "Research software, not a medical device. This is decision support for a qualified clinician: not a prescribing decision, not a diagnosis, and not a substitute for the responsible clinician's judgement. STANDARD_PRECAUTIONS is a reportability state, never a clearance - it means only that m.1555A>G was assayed and not detected. The gate assesses one variant, never reports a neonate as safe, never quotes a risk figure, and never recommends delaying or withholding antibiotics. ClawBio is a research and educational tool. It is not a medical device and does not provide clinical diagnoses. Consult a healthcare professional before making any medical decisions."
 }

@@ -44,7 +44,7 @@ Output:        report.md (the card) + result.json + reproducibility/
 From the `ClawBio` folder, after `uv sync`:
 
 ```bash
-# 1. The four bundled synthetic cases
+# 1. The five bundled synthetic cases (E is the contradiction case)
 uv run python skills/aminoglycoside-safety-gate/aminoglycoside_safety_gate.py --demo --output demo_out
 
 # 2. A clinician answers numbered questions and gets the card

@@ -50,6 +50,8 @@ metadata:
       description: SYNTHETIC input — assay returned no result, ABSTAIN, do not delay
     - path: examples/synthetic_D_maternal_homoplasmic.gate_input.json
       description: SYNTHETIC input — mother has homoplasmic m.1555A>G, infant untested, AVOID
+    - path: examples/synthetic_E_inconsistent_maternal.gate_input.json
+      description: SYNTHETIC input — mother homoplasmic m.1555A>G but infant assay negative, ABSTAIN (contradiction)
   endpoints:
     cli: python skills/aminoglycoside-safety-gate/aminoglycoside_safety_gate.py --input {gate_input} --output {output_dir}
   openclaw:
@@ -207,7 +209,7 @@ Field notes:
 uv run python skills/aminoglycoside-safety-gate/aminoglycoside_safety_gate.py \
   --input gate_input.json --output <report_dir>
 
-# Demo mode (four SYNTHETIC inputs bundled with the skill)
+# Demo mode (five SYNTHETIC inputs bundled with the skill)
 uv run python skills/aminoglycoside-safety-gate/aminoglycoside_safety_gate.py --demo --output /tmp/ag_gate_demo
 
 # Via the ClawBio runner
@@ -242,10 +244,11 @@ writing a decision. `--config` is for calibration research only and is **not** f
 uv run python clawbio.py run ag-gate --demo
 ```
 
-Expected output: four decisions over SYNTHETIC inputs (invented values; no real neonate, no real
+Expected output: five decisions over SYNTHETIC inputs (invented values; no real neonate, no real
 assay run): `SYNTH-A` AVOID (`VARIANT_DETECTED`); `SYNTH-B` STANDARD_PRECAUTIONS
 (`NOT_ASSESSED_OTHER_VARIANTS`, `NO_LOCAL_FREQUENCY` annotated); `SYNTH-C` ABSTAIN (`ASSAY_FAILED`);
-`SYNTH-D` AVOID (`MATERNAL_HOMOPLASMIC_VARIANT`, `NO_TEST_AVAILABLE`).
+`SYNTH-D` AVOID (`MATERNAL_HOMOPLASMIC_VARIANT`, `NO_TEST_AVAILABLE`); `SYNTH-E` ABSTAIN
+(`INCONSISTENT_MATERNAL_RESULT`: a homoplasmic mother contradicts a negative infant result).
 
 ## Algorithm / Methodology
 
